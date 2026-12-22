@@ -1328,9 +1328,6 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
   }
 
   .carousel__slide p {
-    display: flex;
-    align-items: center;
-    min-height: var(--control-h);
     text-wrap: pretty
   }
 
