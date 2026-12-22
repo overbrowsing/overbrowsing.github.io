@@ -1331,18 +1331,10 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
     display: flex;
     align-items: center;
     min-height: var(--control-h);
-    padding-right: calc(var(--control-h) * 2 + var(--space-4));
-    text-wrap: balance
+    text-wrap: pretty
   }
 
   .carousel__bar {
-    position: absolute;
-    right: var(--gutter);
-    bottom: 0;
-    margin: 0
-  }
-
-  .carousel__bar .seg:first-child {
     display: none
   }
 
