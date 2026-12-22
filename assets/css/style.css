@@ -1352,6 +1352,16 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
     aspect-ratio: 4 / 3
   }
 
+  .intro:has(.word[data-fit]) {
+    min-height: calc(100svh - var(--header-h))
+  }
+
+  .art.word[data-fit] {
+    flex: 1 1 0;
+    min-height: var(--art-h);
+    aspect-ratio: auto
+  }
+
   .intro__body, .section, .section__body, .rows, .rows li {
     grid-template-columns: 1fr
   }
