@@ -180,8 +180,11 @@ document.querySelectorAll("[data-repo]").forEach(map => {
       return hit.length && hit.filter(q => q[0] < hit[0][0] + 7).slice(0, 3).map(q => q[1]);
     };
     const anchor = p => {
-      tip.style.left = p.sx + "px"; tip.style.top = p.sy + "px";
-      tip.classList.toggle("flip", p.sx > W * .55); tip.classList.toggle("up", p.sy > H * .52);
+      const flip = p.sx > W * .55, up = p.sy > H * .52, w = tip.offsetWidth, h = tip.offsetHeight, m = 12;
+      tip.classList.toggle("flip", flip); tip.classList.toggle("up", up);
+      const x = p.sx + m - (flip ? w + 22 : 0), y = p.sy + m - (up ? h + 22 : 0);
+      tip.style.left = p.sx + Math.max(m - x, Math.min(0, W - m - x - w)) + "px";
+      tip.style.top = p.sy + Math.max(m - y, Math.min(0, H - m - y - h)) + "px";
     };
     const render = g => {
       if (g.length === 1) {
