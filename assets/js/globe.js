@@ -118,7 +118,7 @@ document.querySelectorAll("[data-repo]").forEach(map => {
 
     const LEVELS = 9, bins = Array.from({ length: LEVELS + 1 }, () => new Float32Array(dots.length * 2)), cnt = new Uint32Array(LEVELS + 1);
     const draw = () => {
-      const e = ease(t), mw = Math.min(W, H * RATIO), mh = mw / RATIO, R = Math.min(W, H) * .48, ox = (W - mw) / 2, oy = (H - mh) / 2;
+      const e = ease(t), mw = Math.min(innerWidth < 861 ? W * 2 : W, H * RATIO), mh = mw / RATIO, R = Math.min(W, H) * .48, ox = (W - mw) / 2, oy = (H - mh) / 2;
       const cl = Math.cos(lam), sl = Math.sin(lam), cp = Math.cos(phi), sp = Math.sin(phi);
       const snap = v => v + (Math.round(v / cell) * cell - v) * (1 - e);
       const place = p => {
