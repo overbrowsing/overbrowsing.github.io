@@ -35,7 +35,7 @@
     p.fillStyle = "#fff"; p.fillRect(0, 0, w, h);
     if (it.fit === "width") {
       const s = w / m.videoWidth, dh = m.videoHeight * s;
-      p.drawImage(m, 0, Math.min(0, Math.max(h - dh, h * .64 - dh * .64)), w, dh);
+      p.drawImage(m, 0, dh < h ? (h - dh) / 2 : Math.max(h - dh, h * .64 - dh * .64), w, dh);
     } else {
       const z = it.zoom * (innerWidth < 861 && !it.el.closest(".intro") ? 1.3 : 1), s = Math.max(w / m.videoWidth, h / m.videoHeight) * z, sw = w / s, sh = h / s;
       p.drawImage(m, (m.videoWidth - sw) * (it.fx != null ? +it.fx : z > 1 ? .5 : it.seed % 1), (m.videoHeight - sh) * (it.fy != null ? +it.fy : .5), sw, sh, 0, 0, w, h);
