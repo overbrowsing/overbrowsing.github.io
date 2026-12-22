@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wasteback Machine — Overbrowsing</title>
+  <meta name="description" content="A library for measuring the size and emissions of archived web pages">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Overbrowsing">
+  <meta property="og:title" content="Wasteback Machine — Overbrowsing">
+  <meta property="og:description" content="A library for measuring the size and emissions of archived web pages">
+  <meta property="og:url" content="https://overbrowsing.com/technology/wasteback-machine">
+  <meta property="og:image" content="https://overbrowsing.com/assets/media/images/card.gif">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://overbrowsing.com/technology/wasteback-machine">
+  <link rel="icon" href="/assets/media/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/media/icons/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="/assets/media/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+
+<body data-section="technology">
+  <header class="site-header">
+    <div class="site-header__brand"><a href="/"><span>Overbrowsing</span></a></div>
+    <nav class="seg" aria-label="Main"><a href="/research">Research</a><a href="/technology">Technology</a><a href="/about">About</a></nav>
+    <div class="site-header__end"><a class="co2" href="https://sustainablewebdesign.org/estimating-digital-emissions" target="_blank" rel="noopener" title="Learn more"><i></i><b></b><em></em></a><a class="btn" href="mailto:overbrowsing@ed.ac.uk" data-copy="overbrowsing@ed.ac.uk"><span>Contact</span></a></div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <canvas class="art word" data-dither data-src="/assets/media/video/portal.webm" role="img" aria-label="Wasteback Machine"></canvas>
+      <div class="intro__body">
+        <h1>What the past web<br>emitted, in context.</h1>
+        <div class="intro__side"><p class="lede">A web application and JavaScript library for measuring the size and emissions of any website, on any past date. Coming soon.</p></div>
+      </div>
+    </div>
+    <section class="section" id="web-app">
+      <header class="section__head"><span class="label">01 &nbsp;Web application</span></header>
+      <div class="section__body">
+        <h2>Calculators only look at today.</h2>
+        <p class="lede">Wasteback Machine measures any website on any past date, and shows its working.</p>
+        <div class="carousel" role="region" aria-roledescription="carousel" aria-label="Wasteback Machine views">
+        <ul class="carousel__track" tabindex="0">
+          <li class="carousel__slide" id="ui-0" role="tabpanel" aria-roledescription="slide" aria-label="Measure"><div class="plate shot"><img src="/assets/media/images/wasteback-machine-1.webp" width="1280" height="800" alt="Wasteback Machine web application measuring nationalarchives.gov.uk, with a second web archive being found to corroborate"></div><p class="muted">Each result read from one web archive and checked against another.</p></li>
+          <li class="carousel__slide" id="ui-1" role="tabpanel" aria-roledescription="slide" aria-label="Rating"><div class="plate shot"><img src="/assets/media/images/wasteback-machine-2.webp" width="1280" height="800" alt="Wasteback Machine web application showing nationalarchives.gov.uk in June 2014 rated F, with its size and emissions" loading="lazy"></div><p class="muted">The emissions of a web page on a past date, scored from A+ to F.</p></li>
+          <li class="carousel__slide" id="ui-2" role="tabpanel" aria-roledescription="slide" aria-label="Plot"><div class="plate shot"><img src="/assets/media/images/wasteback-machine-3.webp" width="1280" height="800" alt="Wasteback Machine web application charting nationalarchives.gov.uk emissions from 2011 to 2015, up 13 times" loading="lazy"></div><p class="muted">A website across the years, with each capture a point.</p></li>
+          <li class="carousel__slide" id="ui-3" role="tabpanel" aria-roledescription="slide" aria-label="Energy"><div class="plate shot"><img src="/assets/media/images/wasteback-machine-4.webp" width="1280" height="800" alt="Wasteback Machine web application splitting each capture's emissions into data centre, network and device" loading="lazy"></div><p class="muted">Each capture split into data centre, network and device.</p></li>
+          <li class="carousel__slide" id="ui-4" role="tabpanel" aria-roledescription="slide" aria-label="Files"><div class="plate shot"><img src="/assets/media/images/wasteback-machine-5.webp" width="1280" height="800" alt="Wasteback Machine web application showing what each capture was made of, by file type, as a share of its weight" loading="lazy"></div><p class="muted">What each capture was made of, by file type, as a share of its weight.</p></li>
+        </ul>
+        <div class="carousel__bar"><nav class="seg" role="tablist" aria-label="Wasteback Machine views"><button type="button" role="tab" aria-controls="ui-0" aria-selected="true"><b>1</b><span>Measure</span></button><button type="button" role="tab" aria-controls="ui-1" aria-selected="false"><b>2</b><span>Rating</span></button><button type="button" role="tab" aria-controls="ui-2" aria-selected="false"><b>3</b><span>Plot</span></button><button type="button" role="tab" aria-controls="ui-3" aria-selected="false"><b>4</b><span>Energy</span></button><button type="button" role="tab" aria-controls="ui-4" aria-selected="false"><b>5</b><span>Files</span></button></nav><nav class="seg" aria-label="Slides"><button class="icon" type="button" data-step="-1" aria-label="Previous slide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button><button class="icon" type="button" data-step="1" aria-label="Next slide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button></nav></div>
+        </div>
+        <ul class="cells icons">
+          <li><div><span class="label muted"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v10L8 11l-3.5 2.5Z"/></svg>Rate</span><span>Score a web page on any past date, from A+ to F, in grams of CO2e per web page view.</span></div></li>
+          <li><div><span class="label muted"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h6M11.5 5H13M3 11h1.5M7 11h6M9.5 3v4M5.5 9v4"/></svg>Model</span><span>Choose the <a href="https://sustainablewebdesign.org/estimating-digital-emissions" target="_blank" rel="noopener">Sustainable Web Design Model</a> or <a href="https://iso.org/standard/86612.html" target="_blank" rel="noopener">SCI (ISO/IEC 21031:2024)</a>, and a grid from the world average to the UK or US.</span></div></li>
+          <li><div><span class="label muted"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.5v-4M8 12.5v-9M12.5 12.5v-6"/></svg>Plot</span><span>Chart a website across its history, and hover any point for its detail.</span></div></li>
+          <li><div><span class="label muted"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5h9a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Zm0 6h9a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Z"/></svg>Corroborate</span><span>Find the web archives with <a href="/technology/pluto">Pluto</a> and <a href="/technology/web-archive-txt">web-archive.txt</a>. A result counts only when more than one agrees.</span></div></li>
+          <li><div><span class="label muted"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h10M10.5 3 13 5.5 10.5 8M13 10.5H3M5.5 8 3 10.5 5.5 13"/></svg>Compare</span><span>Set a web page against its past self and the median web page, in everyday equivalences.</span></div></li>
+          <li><div><span class="label muted"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5h5l2 2v9h-7z"/></svg>Scope 3</span><span>Give Scope 3 reporting a baseline for past years, and recalculate it when a model changes.</span></div></li>
+        </ul>
+        <p><button class="btn" type="button" disabled aria-disabled="true"><span>Open Wasteback Machine</span></button></p>
+      </div>
+    </section>
+    <section class="section" id="library">
+      <header class="section__head"><span class="label">02 &nbsp;Library</span></header>
+      <div class="section__body">
+        <h2>One line to measure the past.</h2>
+        <p class="lede">The same measurements as a JavaScript library, a web component and a command line tool, with no dependencies, to hook into your own research or website.</p>
+        <figure class="plate code"><button class="btn icon" type="button" data-code data-tip="Copy" aria-label="Copy"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="cp"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></g><path class="ok" d="m3.5 8.5 3 3 6-7"/></svg></button><pre>import { measure } from "wasteback-machine";
+const { model } = await measure("example.com", "June 2008");
+console.log(model.g, model.rating);</pre></figure>
+        <ul class="cells">
+          <li><div><span class="label muted">Measure</span><span>Measure a website on any date, or across a range of years, with web archives found by <a href="/technology/pluto">Pluto</a> and <a href="/technology/web-archive-txt">web-archive.txt</a>.</span></div></li>
+          <li><div><span class="label muted">Build</span><span>Add past-date measurement to your own calculator, dashboard or report.</span></div></li>
+          <li><div><span class="label muted">Script</span><span>Measure many websites and years from the terminal, in a script or pipeline.</span></div></li>
+        </ul>
+        <p><button class="btn" type="button" disabled aria-disabled="true"><span>GitHub</span></button></p>
+      </div>
+    </section>
+    <section class="section" id="funding">
+      <header class="section__head"><span class="label">03 &nbsp;Funding</span></header>
+      <div class="section__body">
+        <a class="funder" href="https://eadh.org" target="_blank" rel="noopener"><img src="/assets/media/images/logo-eadh.svg" width="222" height="42" alt="European Association for Digital Humanities" loading="lazy" decoding="async"></a>
+        <h2>Supported by the EADH.</h2>
+        <p class="lede">An EADH Small Grant supports the web application and library.</p>
+        <p><a class="btn" href="https://eadh.org/news/2026/02/10/eadh-small-grants-meet-2025-awardees#:~:text=Wasteback%20Machine" target="_blank" rel="noopener"><span>Read the announcement</span></a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <canvas class="art" data-dither data-src="/assets/media/video/vesper.webm" aria-hidden="true"></canvas>
+    <ul class="cells">
+      <li><div><span class="label muted">Explore</span><span class="site-footer__links"><a href="/research">Research</a><a href="/technology">Technology</a><a href="/about">About</a></span></div></li>
+      <li><div><span class="label muted">Technology</span><span class="site-footer__links"><a href="/technology/warc-wizard">WARC Wizard</a><a href="/technology/web-archive-txt">web-archive.txt</a><a href="/technology/pluto">Pluto</a><a href="/technology/strata">Strata</a></span></div></li>
+      <li><div><span class="label muted">Connect</span><span class="site-footer__links"><a href="mailto:overbrowsing@ed.ac.uk" data-copy="overbrowsing@ed.ac.uk">Email</a><a href="https://github.com/overbrowsing" target="_blank" rel="noopener">GitHub &#8599;</a></span></div></li>
+      <li><div><span class="label muted">&copy; Overbrowsing <span data-year>2026</span></span><a href="https://designinformatics.org" target="_blank" rel="noopener" aria-label="The Institute for Design Informatics, The University of Edinburgh"><img class="site-footer__logo" src="/assets/media/images/logo-uoe.webp" width="199" height="48" alt="The University of Edinburgh" loading="lazy"></a></div></li>
+    </ul>
+  </footer>
+
+  <script defer src="/assets/js/vendor/co2.js"></script>
+  <script defer src="/assets/js/app.js"></script>
+  <script async defer src="https://scripts.withcabin.com/hello.js"></script>
+</body>
+</html>

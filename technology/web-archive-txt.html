@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>web-archive.txt — Overbrowsing</title>
+  <meta name="description" content="A protocol for web archives to declare their scope and access">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Overbrowsing">
+  <meta property="og:title" content="web-archive.txt — Overbrowsing">
+  <meta property="og:description" content="A protocol for web archives to declare their scope and access">
+  <meta property="og:url" content="https://overbrowsing.com/technology/web-archive-txt">
+  <meta property="og:image" content="https://overbrowsing.com/assets/media/images/card.gif">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://overbrowsing.com/technology/web-archive-txt">
+  <link rel="icon" href="/assets/media/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/media/icons/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="/assets/media/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+
+<body data-section="technology">
+  <header class="site-header">
+    <div class="site-header__brand"><a href="/"><span>Overbrowsing</span></a></div>
+    <nav class="seg" aria-label="Main"><a href="/research">Research</a><a href="/technology">Technology</a><a href="/about">About</a></nav>
+    <div class="site-header__end"><a class="co2" href="https://sustainablewebdesign.org/estimating-digital-emissions" target="_blank" rel="noopener" title="Learn more"><i></i><b></b><em></em></a><a class="btn" href="mailto:overbrowsing@ed.ac.uk" data-copy="overbrowsing@ed.ac.uk"><span>Contact</span></a></div>
+  </header>
+
+  <main>
+    <div class="intro">
+              <figure class="map" data-repo="overbrowsing/web-archive.txt" data-dir="registry">
+          <div class="map__stage">
+            <span class="map__tip" hidden></span>
+          </div>
+        </figure>
+      <div class="intro__body">
+        <h1>Know what a web archive holds,<br>and how to ask it, before you ask.</h1>
+        <div class="intro__side"><p class="lede">An interoperability protocol for finding, weighing and asking web archives.</p></div>
+      </div>
+    </div>
+    <section class="section" id="descriptor">
+      <header class="section__head"><span class="label">01 &nbsp;Descriptor</span></header>
+      <div class="section__body">
+        <h2>Who, what and how.</h2>
+        <p class="lede">Who are you, and how can you be asked? One plain-text file at a well-known location (<a href="https://doi.org/10.17487/RFC8615" target="_blank" rel="noopener">RFC 8615</a>) answers.</p>
+        <ul class="cells icons">
+          <li><div><span class="label muted"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.25a5 5 0 0 1 10 0"/></svg>Identity</span><span>State who the web archive is, and who runs it: its names in any language, type and location.</span></div></li>
+          <li><div><span class="label muted"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M2.5 4.5v7M13.5 4.5v7"/></svg>Scope</span><span>Declare its mandate: how, under what authority, when and where it collects.</span></div></li>
+          <li><div><span class="label muted"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5 7.5 8 3 11.5M8.75 12h4.25"/></svg>Access</span><span>List <a href="https://doi.org/10.17487/RFC7089" target="_blank" rel="noopener">Memento</a>, CDX and rate limits, each marked online, restricted or offline.</span></div></li>
+        </ul>
+      </div>
+    </section>
+    <section class="section" id="specification">
+      <header class="section__head"><span class="label">02 &nbsp;Specification</span></header>
+      <div class="section__body">
+        <h2>Human and machine readable.</h2>
+        <p class="lede">A plain-text TOML file that a researcher can read and a script can parse. Comments let a web archive explain itself in its own words.</p>
+<figure class="plate code"><button class="btn icon" type="button" data-code data-tip="Copy" aria-label="Copy"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="cp"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></g><path class="ok" d="m3.5 8.5 3 3 6-7"/></svg></button><pre>version = &quot;0.1&quot;
+last_updated = &quot;2026-09-30&quot;
+
+[archive]
+id = &quot;ukgwa&quot;
+name = [ &quot;UK Government Web Archive&quot;, { alt = &quot;UKGWA&quot; } ]
+established = &quot;2003&quot;
+website = &quot;https://nationalarchives.gov.uk/webarchive&quot;
+email = &quot;webarchive@nationalarchives.gov.uk&quot;
+
+[archive.organisation]
+name = [ &quot;The National Archives&quot;, { alt = &quot;TNA&quot; } ]
+type = &quot;national_archive&quot;
+location = [ &quot;GB&quot; ]
+website = &quot;https://nationalarchives.gov.uk&quot;
+
+[archive.scope]
+crawl = [ &quot;selective&quot;, &quot;event&quot;, &quot;thematic&quot; ]
+authority = { type = &quot;public_record&quot;, documentation = &quot;https://legislation.gov.uk/ukpga/Eliz2/6-7/51/contents&quot; }
+coverage = &quot;1996-01-01/..&quot;
+domains = [ &quot;.gov.uk&quot; ]
+collections = [
+  { id = &quot;ukgwa&quot;, name = &quot;UK Government Web Archive&quot;, coverage = &quot;1996-01-01/..&quot; },
+  { id = &quot;eu-exit&quot;, name = &quot;EU Exit Web Archive&quot;, coverage = &quot;2018-09-01/2020-12-31&quot; }
+]
+
+[api]
+rate_limit = false
+
+[api.memento]
+timemap = { endpoint = &quot;https://webarchive.nationalarchives.gov.uk/{collection}/timemap/json/{url}&quot;, access = &quot;online&quot; }
+timegate = { endpoint = &quot;https://webarchive.nationalarchives.gov.uk/{collection}/{datetime}/{url}&quot;, access = &quot;online&quot; }
+
+[api.cdx]
+query = { endpoint = &quot;https://webarchive.nationalarchives.gov.uk/{collection}/cdx?url={url}&quot;, access = &quot;online&quot; }
+
+[replay]
+rewritten = &quot;https://webarchive.nationalarchives.gov.uk/{collection}/{datetime}/{url}&quot;
+no_toolbar = &quot;https://webarchive.nationalarchives.gov.uk/{collection}/nobanner/{datetime}/{url}&quot;
+raw = &quot;https://webarchive.nationalarchives.gov.uk/{collection}/{datetime}id_/{url}&quot;</pre></figure>
+        <ul class="rows">
+          <li>
+            <span class="label muted">Specification</span>
+            <div><h3><a href="https://github.com/overbrowsing/web-archive.txt/blob/main/specification/v0.1/specification.md" target="_blank" rel="noopener">Version 0.1</a></h3><p class="muted">The open specification: the file's fields, types and rules. It describes what a web archive can do, never how it must do it, so adopting it changes no policy or system.</p></div>
+            <div class="links"><a href="https://github.com/overbrowsing/web-archive.txt/blob/main/specification/v0.1/specification.md" target="_blank" rel="noopener">Read the specification &#8599;</a></div>
+          </li>
+          <li>
+            <span class="label muted">Validator</span>
+            <div><h3><a href="https://github.com/overbrowsing/web-archive.txt" target="_blank" rel="noopener">Check before you publish</a></h3><p class="muted">Checks structure and schema rules, reports errors by location and can verify declared endpoints.</p></div>
+            <div class="links"><a href="https://github.com/overbrowsing/web-archive.txt" target="_blank" rel="noopener">GitHub &#8599;</a></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+    <section class="section" id="registry">
+      <header class="section__head"><span class="label">03 &nbsp;Registry</span></header>
+      <div class="section__body">
+        <h2>Bootstrap Registry.</h2>
+        <p class="lede">Over 100 web archives, each described in one form, are open on GitHub and can be queried through a CDN.</p>
+<figure class="plate code"><button class="btn icon" type="button" data-code data-tip="Copy" aria-label="Copy"><svg viewBox="0 0 16 16" aria-hidden="true"><g class="cp"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></g><path class="ok" d="m3.5 8.5 3 3 6-7"/></svg></button><pre>REGISTRY=&quot;https://cdn.jsdelivr.net/gh/overbrowsing/web-archive.txt@main/registry&quot;
+ARCHIVES=$(curl -sL &quot;https://data.jsdelivr.com/v1/packages/gh/overbrowsing/web-archive.txt@main?structure=flat&quot; | grep -o &#x27;/registry/[^/]*/web-archive.txt&#x27; | cut -d&#x27;/&#x27; -f3)
+
+echo &quot;$ARCHIVES&quot; | while read -r ARCHIVE; do
+  curl -sL &quot;$REGISTRY/$ARCHIVE/web-archive.txt&quot;
+done</pre></figure>
+        <p><a class="btn" href="https://github.com/overbrowsing/web-archive.txt#registry" target="_blank" rel="noopener"><span>View the registry</span></a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <canvas class="art" data-dither data-src="/assets/media/video/vesper.webm" aria-hidden="true"></canvas>
+    <ul class="cells">
+      <li><div><span class="label muted">Explore</span><span class="site-footer__links"><a href="/research">Research</a><a href="/technology">Technology</a><a href="/about">About</a></span></div></li>
+      <li><div><span class="label muted">Technology</span><span class="site-footer__links"><a href="/technology/warc-wizard">WARC Wizard</a><a href="/technology/web-archive-txt">web-archive.txt</a><a href="/technology/pluto">Pluto</a><a href="/technology/strata">Strata</a></span></div></li>
+      <li><div><span class="label muted">Connect</span><span class="site-footer__links"><a href="mailto:overbrowsing@ed.ac.uk" data-copy="overbrowsing@ed.ac.uk">Email</a><a href="https://github.com/overbrowsing" target="_blank" rel="noopener">GitHub &#8599;</a></span></div></li>
+      <li><div><span class="label muted">&copy; Overbrowsing <span data-year>2026</span></span><a href="https://designinformatics.org" target="_blank" rel="noopener" aria-label="The Institute for Design Informatics, The University of Edinburgh"><img class="site-footer__logo" src="/assets/media/images/logo-uoe.webp" width="199" height="48" alt="The University of Edinburgh" loading="lazy"></a></div></li>
+    </ul>
+  </footer>
+
+  <script defer src="/assets/js/vendor/co2.js"></script>
+  <script defer src="/assets/js/app.js"></script>
+  <script defer src="/assets/js/globe.js"></script>
+  <script async defer src="https://scripts.withcabin.com/hello.js"></script>
+</body>
+</html>
