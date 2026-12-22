@@ -22,7 +22,7 @@
   };
 
   const size = it => {
-    const { el } = it, CELL = innerWidth < 861 ? 2 : 3;
+    const { el } = it, CELL = innerWidth < 861 ? 1.5 : 3;
     it.w = Math.max(8, Math.ceil(el.clientWidth / CELL)); it.h = Math.max(8, Math.ceil(el.clientHeight / CELL));
     el.width = it.probe.canvas.width = it.w; el.height = it.probe.canvas.height = it.h;
     it.img = it.ctx.createImageData(it.w, it.h); it.px = new Uint32Array(it.img.data.buffer);
