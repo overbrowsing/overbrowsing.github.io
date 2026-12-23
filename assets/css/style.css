@@ -462,7 +462,7 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
 
 /* ------------------- Intro ------------------- */
 
-.intro:has(.word), .intro:has(.map) {
+.intro:has(> .art), .intro:has(.map) {
   display: flex;
   flex-direction: column;
   min-height: calc(100svh - var(--header-h))
@@ -474,7 +474,7 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
   margin: 0 var(--gutter)
 }
 
-.art.word {
+.intro > .art {
   flex: 1 1 0;
   height: auto;
   min-height: var(--art-h);
@@ -890,7 +890,6 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
   position: relative;
   display: flex;
   align-items: center;
-  aspect-ratio: 16 / 10;
   padding: var(--space-5);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -900,7 +899,7 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
 
 .chart svg {
   width: 100%;
-  height: 100%;
+  height: auto;
   overflow: visible;
   font: 400 var(--size-xs)/1.2 var(--font);
   letter-spacing: 0;
@@ -939,6 +938,10 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
   transform-box: fill-box;
   transform-origin: center;
   transform: scale(var(--u, 1))
+}
+
+.chart svg g.pt.on rect:not(.hit) {
+  transform: scale(calc(var(--u, 1) * 1.4))
 }
 
 .chart svg rect.hit {
@@ -1056,15 +1059,19 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
 }
 @media (max-width: 599px) {
   .plate.chart > div {
-    padding: var(--space-3)
+    padding: var(--space-4)
   }
 
   .chart svg text {
-    font-size: 23px
+    font-size: 26px
   }
 
   .chart svg .title {
-    font-size: 17px
+    font-size: 23px
+  }
+
+  .chart svg text.title[transform] {
+    transform: translate(-22px, 216px) rotate(-90deg)
   }
 
   .chart svg g.pt > text, .chart svg .ceil + text {
@@ -1072,7 +1079,11 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
   }
 
   .chart svg g.pt rect:not(.hit) {
-    transform: scale(calc(var(--u, 1) * 0.66))
+    transform: scale(calc(var(--u, 1) * 0.9))
+  }
+
+  .chart svg g.pt.on rect:not(.hit) {
+    transform: scale(calc(var(--u, 1) * 1.3))
   }
 }
 
@@ -1337,26 +1348,6 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
 
   .site-header .btn {
     display: none
-  }
-
-  .intro:has(.word) {
-    min-height: 0
-  }
-
-  .art.word {
-    flex: none;
-    min-height: 0;
-    aspect-ratio: 4 / 3
-  }
-
-  .intro:has(.word[data-fit]) {
-    min-height: calc(100svh - var(--header-h))
-  }
-
-  .art.word[data-fit] {
-    flex: 1 1 0;
-    min-height: var(--art-h);
-    aspect-ratio: auto
   }
 
   .intro__body, .section, .section__body, .rows, .rows li {
