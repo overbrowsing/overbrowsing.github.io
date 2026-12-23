@@ -179,8 +179,10 @@ document.querySelectorAll("[data-repo]").forEach(map => {
       const hit = pins.filter(p => p.z > .05 || t < 1).map(p => [Math.hypot(p.sx - at[0], p.sy - at[1]), p]).filter(q => q[0] < 16).sort((x, y) => x[0] - y[0]);
       return hit.length && hit.filter(q => q[0] < hit[0][0] + 7).slice(0, 3).map(q => q[1]);
     };
-    const anchor = p => {
-      const flip = p.sx > W * .55, up = p.sy > H * .52, w = tip.offsetWidth, h = tip.offsetHeight, m = 12;
+    const anchor = (p, fresh) => {
+      const w = tip.offsetWidth, h = tip.offsetHeight, m = 12, fits = (v, size, max, was) => was ? v - size - 22 >= m || v + m + size > max - m : v + m + size <= max - m || v - size - 22 < m;
+      const flip = fresh ? p.sx > W * .55 : !fits(p.sx, w, W, tip.classList.contains("flip")) ? !tip.classList.contains("flip") : tip.classList.contains("flip");
+      const up = fresh ? p.sy > H * .52 : !fits(p.sy, h, H, tip.classList.contains("up")) ? !tip.classList.contains("up") : tip.classList.contains("up");
       tip.classList.toggle("flip", flip); tip.classList.toggle("up", up);
       const x = p.sx + m - (flip ? w + 22 : 0), y = p.sy + m - (up ? h + 22 : 0);
       tip.style.left = p.sx + Math.max(m - x, Math.min(0, W - m - x - w)) + "px";
@@ -204,7 +206,7 @@ document.querySelectorAll("[data-repo]").forEach(map => {
       if (!tip.hidden && k === key) return;
       key = k; render(g);
       tip.style.animation = "none"; tip.hidden = false; void tip.offsetWidth; tip.style.animation = "";
-      anchor(g[0]);
+      anchor(g[0], true);
     };
     const schedule = ms => { clearTimeout(plan); if (!still) plan = setTimeout(go, ms); };
     const close = () => {
