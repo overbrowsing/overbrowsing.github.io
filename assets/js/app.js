@@ -35,7 +35,15 @@
     p.fillStyle = "#fff"; p.fillRect(0, 0, w, h);
     if (it.fit === "width") {
       const s = w / m.videoWidth, dh = m.videoHeight * s;
-      p.drawImage(m, 0, dh < h ? (h - dh) / 2 : Math.max(h - dh, h * .64 - dh * .64), w, dh);
+      if (dh < h) {
+        const y = (h - dh) / 2, k = m.videoHeight * .2, sh = k * s, tile = (sy, ty, flip) => {
+          p.save(); p.translate(0, ty + sh / 2); if (flip) p.scale(1, -1);
+          p.drawImage(m, 0, sy, m.videoWidth, k, 0, -sh / 2, w, sh); p.restore();
+        };
+        p.drawImage(m, 0, y, w, dh);
+        for (let t = y - sh, i = 0; t > -sh; t -= sh, i++) tile(0, t, !(i % 2));
+        for (let t = y + dh, i = 0; t < h; t += sh, i++) tile(m.videoHeight - k, t, !(i % 2));
+      } else p.drawImage(m, 0, Math.max(h - dh, h * .64 - dh * .64), w, dh);
     } else {
       const z = it.zoom * (innerWidth < 861 && !it.el.closest(".intro") ? 1.3 : 1), s = Math.max(w / m.videoWidth, h / m.videoHeight) * z, sw = w / s, sh = h / s;
       p.drawImage(m, (m.videoWidth - sw) * (it.fx != null ? +it.fx : z > 1 ? .5 : it.seed % 1), (m.videoHeight - sh) * (it.fy != null ? +it.fy : .5), sw, sh, 0, 0, w, h);
@@ -244,21 +252,43 @@ document.querySelectorAll("[data-year]").forEach(el => el.textContent = new Date
 
 {
   document.querySelectorAll(".chart").forEach(c => {
-    const svg = c.querySelector("svg"), fit = () => c.style.setProperty("--u", 820 / svg.clientWidth);
+    const svg = c.querySelector("svg"), small = matchMedia("(max-width: 599px)"), fit = () => {
+      const v = small.matches ? [-37, -1, 847, 486] : [2, 9, 808, 469];
+      svg.setAttribute("viewBox", v.join(" "));
+      c.style.setProperty("--u", v[2] / svg.clientWidth);
+    };
     new ResizeObserver(fit).observe(svg); fit();
-    const panel = c.firstElementChild, tip = panel.querySelector(".chart__tip"), hide = () => { tip.hidden = true; };
-    panel.addEventListener("pointerover", e => {
-      const g = e.target.closest("[data-name]");
-      if (!g) return hide();
+    const panel = c.firstElementChild, tip = panel.querySelector(".chart__tip");
+    const pts = [...c.querySelectorAll("[data-name]")];
+    const show = g => {
+      pts.forEach(q => q.classList.toggle("on", q === g));
       const { name, text, stat } = g.dataset, head = document.createElement("strong"), body = document.createElement("span"), end = document.createElement("span");
       head.textContent = name; body.textContent = text; end.textContent = stat;
       tip.replaceChildren(head, body, end);
       const m = g.querySelector("rect:not(.hit)").getBoundingClientRect(), b = panel.getBoundingClientRect(), x = m.left + m.width / 2 - b.left, y = m.top + m.height / 2 - b.top;
-      tip.style.left = x + "px"; tip.style.top = y + "px";
-      tip.classList.toggle("flip", x > b.width * .55); tip.classList.toggle("up", y > b.height * .52);
       tip.style.animation = "none"; tip.hidden = false; void tip.offsetWidth; tip.style.animation = "";
+      const flip = x > b.width * .55, up = y > b.height * .52, w = tip.offsetWidth, h = tip.offsetHeight, k = 12, l = x + k - (flip ? w + 22 : 0), t = y + k - (up ? h + 22 : 0);
+      tip.classList.toggle("flip", flip); tip.classList.toggle("up", up);
+      tip.style.left = x + Math.max(k - l, Math.min(0, b.width - k - l - w)) + "px";
+      tip.style.top = y + Math.max(k - t, Math.min(0, b.height - k - t - h)) + "px";
+    };
+    const clear = () => { tip.hidden = true; pts.forEach(q => q.classList.remove("on")); };
+    const near = e => {
+      let best, low = 28;
+      for (const g of pts) {
+        const r = g.querySelector("rect:not(.hit)").getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+        if (d < low) { low = d; best = g; }
+      }
+      return best;
+    };
+    panel.addEventListener("pointerover", e => {
+      if (e.pointerType !== "mouse") return;
+      const g = e.target.closest("[data-name]");
+      if (g) show(g); else clear();
     });
-    panel.addEventListener("pointerleave", hide);
+    panel.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") clear(); });
+    panel.addEventListener("click", e => { const g = near(e); if (g) show(g); else clear(); });
+    document.addEventListener("pointerdown", e => { if (!panel.contains(e.target)) clear(); });
   });
 }
 
