@@ -169,7 +169,7 @@ h3, .lede, .intro__side p {
   letter-spacing: -0.02em
 }
 
-h1, h2, h3, .lede {
+h1, h2, h3, .lede, .intro__side p {
   text-wrap: balance
 }
 
