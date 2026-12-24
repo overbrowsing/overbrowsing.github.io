@@ -24,7 +24,7 @@
   const size = it => {
     const { el } = it, CELL = innerWidth < 861 ? 1.7 : 3;
     it.w = Math.max(8, Math.ceil(el.clientWidth / CELL)); it.h = Math.max(8, Math.ceil(el.clientHeight / CELL));
-    it.mid = (innerHeight / 2 - el.getBoundingClientRect().top - scrollY) / CELL;
+    it.mid = innerWidth < 861 ? it.h / 2 : (innerHeight / 2 - el.getBoundingClientRect().top - scrollY) / CELL;
     el.width = it.probe.canvas.width = it.w; el.height = it.probe.canvas.height = it.h;
     it.img = it.ctx.createImageData(it.w, it.h); it.px = new Uint32Array(it.img.data.buffer);
     draw(it);
@@ -36,9 +36,9 @@
     p.fillStyle = "#fff"; p.fillRect(0, 0, w, h);
     if (it.fit === "width") {
       const s = w / m.videoWidth, dh = m.videoHeight * s;
-      const at = it.mid - dh * .64, y = dh < h ? at : Math.min(0, Math.max(h - dh, at));
+      const at = it.mid - dh * .64, y = dh < h || innerWidth < 861 ? at : Math.min(0, Math.max(h - dh, at));
       p.drawImage(m, 0, y, w, dh);
-      if (dh < h) {
+      if (y > 0 || y + dh < h) {
         const k = m.videoHeight * .2, sh = k * s, tile = (sy, ty, flip) => {
           p.save(); p.translate(0, ty + sh / 2); if (flip) p.scale(1, -1);
           p.drawImage(m, 0, sy, m.videoWidth, k, 0, -sh / 2, w, sh); p.restore();
