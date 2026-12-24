@@ -24,6 +24,7 @@
   const size = it => {
     const { el } = it, CELL = innerWidth < 861 ? 1.7 : 3;
     it.w = Math.max(8, Math.ceil(el.clientWidth / CELL)); it.h = Math.max(8, Math.ceil(el.clientHeight / CELL));
+    it.mid = (innerHeight / 2 - el.getBoundingClientRect().top - scrollY) / CELL;
     el.width = it.probe.canvas.width = it.w; el.height = it.probe.canvas.height = it.h;
     it.img = it.ctx.createImageData(it.w, it.h); it.px = new Uint32Array(it.img.data.buffer);
     draw(it);
@@ -35,15 +36,16 @@
     p.fillStyle = "#fff"; p.fillRect(0, 0, w, h);
     if (it.fit === "width") {
       const s = w / m.videoWidth, dh = m.videoHeight * s;
+      const at = it.mid - dh * .64, y = dh < h ? at : Math.min(0, Math.max(h - dh, at));
+      p.drawImage(m, 0, y, w, dh);
       if (dh < h) {
-        const y = (h - dh) / 2, k = m.videoHeight * .2, sh = k * s, tile = (sy, ty, flip) => {
+        const k = m.videoHeight * .2, sh = k * s, tile = (sy, ty, flip) => {
           p.save(); p.translate(0, ty + sh / 2); if (flip) p.scale(1, -1);
           p.drawImage(m, 0, sy, m.videoWidth, k, 0, -sh / 2, w, sh); p.restore();
         };
-        p.drawImage(m, 0, y, w, dh);
         for (let t = y - sh, i = 0; t > -sh; t -= sh, i++) tile(0, t, !(i % 2));
         for (let t = y + dh, i = 0; t < h; t += sh, i++) tile(m.videoHeight - k, t, !(i % 2));
-      } else p.drawImage(m, 0, Math.max(h - dh, h * .64 - dh * .64), w, dh);
+      }
     } else {
       const z = it.zoom * (innerWidth < 861 && !it.el.closest(".intro") ? 1.3 : 1), s = Math.max(w / m.videoWidth, h / m.videoHeight) * z, sw = w / s, sh = h / s;
       p.drawImage(m, (m.videoWidth - sw) * (it.fx != null ? +it.fx : z > 1 ? .5 : it.seed % 1), (m.videoHeight - sh) * (it.fy != null ? +it.fy : .5), sw, sh, 0, 0, w, h);
