@@ -459,26 +459,26 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
 
 /* ------------------- Intro ------------------- */
 
-.intro:has(> .art), .intro:has(.map) {
+.intro:has(> canvas), .intro:has(.map) {
   display: flex;
   flex-direction: column;
   min-height: calc(100svh - var(--header-h))
 }
 
-.art {
+.intro > canvas, .site-footer > canvas {
   width: calc(100% - 2 * var(--gutter));
   height: var(--art-h);
   margin: 0 var(--gutter)
 }
 
-.intro > .art {
+.intro > canvas {
   flex: 1 1 0;
   height: auto;
   min-height: var(--art-h);
   contain: size
 }
 
-.intro > :is(.art, .map) {
+.intro > :is(canvas, .map) {
   margin-top: var(--gutter)
 }
 
@@ -872,8 +872,7 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
 .plate.code pre {
   overflow-x: auto;
   font: var(--type-mono);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere
+  white-space: pre
 }
 
 /* ------------------- Charts ------------------- */
@@ -1248,7 +1247,7 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
   margin-top: var(--section-gap)
 }
 
-.site-footer .art {
+.site-footer > canvas {
   margin-bottom: var(--gutter)
 }
 
@@ -1415,6 +1414,8 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
 
   .rows:has(> li:nth-of-type(2)) > li {
     grid-column: auto;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
     align-content: start
   }
 
@@ -1437,14 +1438,6 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
 
   .plate + .rows li > div {
     padding-top: var(--space-4)
-  }
-
-  .plate + .rows li > div:not(.links) {
-    min-height: calc(90px + var(--space-4))
-  }
-
-  .plate + .rows li p {
-    min-height: 3lh
   }
 
   .plate + .rows li > .links {
