@@ -875,6 +875,10 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
   white-space: pre
 }
 
+.plate.code .comment {
+  color: var(--fg-muted)
+}
+
 /* ------------------- Charts ------------------- */
 
 .figure {

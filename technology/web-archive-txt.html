@@ -76,16 +76,16 @@ website = &quot;https://nationalarchives.gov.uk&quot;
 
 [archive.scope]
 crawl = [ &quot;selective&quot;, &quot;event&quot;, &quot;thematic&quot; ]
-authority = { type = &quot;public_record&quot;, documentation = &quot;https://legislation.gov.uk/ukpga/Eliz2/6-7/51/contents&quot; } # Public Records Act 1958 (6 &amp; 7 Eliz. 2 c. 51)
-coverage = &quot;1996-01-01/..&quot; # Began capturing in 2003; backfilled coverage to 1996 by the Internet Archive
-domains = [ &quot;.gov.uk&quot; ] # The eu-exit collection covers EU law sources (e.g. eur-lex.europa.eu) as they stood at the end of the Brexit transition period
+authority = { type = &quot;public_record&quot;, documentation = &quot;https://legislation.gov.uk/ukpga/Eliz2/6-7/51/contents&quot; } <span class="comment"># Public Records Act 1958 (6 &amp; 7 Eliz. 2 c. 51)</span>
+coverage = &quot;1996-01-01/..&quot; <span class="comment"># Began capturing in 2003; backfilled coverage to 1996 by the Internet Archive</span>
+domains = [ &quot;.gov.uk&quot; ] <span class="comment"># The eu-exit collection covers EU law sources (e.g. eur-lex.europa.eu) as they stood at the end of the Brexit transition period</span>
 collections = [
   { id = &quot;ukgwa&quot;, name = &quot;UK Government Web Archive&quot;, coverage = &quot;1996-01-01/..&quot; },
-  { id = &quot;eu-exit&quot;, name = &quot;EU Exit Web Archive&quot;, coverage = &quot;2018-09-01/2020-12-31&quot; } # Earliest capture seen 2018-09-23; final EUR-Lex captures on 31 December 2020 (IP completion day)
+  { id = &quot;eu-exit&quot;, name = &quot;EU Exit Web Archive&quot;, coverage = &quot;2018-09-01/2020-12-31&quot; } <span class="comment"># Earliest capture seen 2018-09-23; final EUR-Lex captures on 31 December 2020 (IP completion day)</span>
 ]
 
 [api]
-rate_limit = false # IP address whitelisting can be requested for high-volume access
+rate_limit = false <span class="comment"># IP address whitelisting can be requested for high-volume access</span>
 
 [api.memento]
 timemap = { endpoint = &quot;https://webarchive.nationalarchives.gov.uk/{collection}/timemap/json/{url}&quot;, access = &quot;online&quot; }
