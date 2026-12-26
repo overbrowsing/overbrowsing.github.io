@@ -1,3 +1,177 @@
+/* ------------------- TOML ------------------- */
+
+const TOML_SPACE = /[ \t]*/y;
+const TOML_GAP = /(?:[ \t\r\n]+|#[^\n]*)*/y;
+const TOML_COMMENT = /#[^\n]*/y;
+const TOML_KEY = /[A-Za-z0-9_-]+/y;
+const TOML_VALUE = /[^\s,\]}#]+/y;
+const TOML_ESCAPES = { n: "\n", t: "\t", r: "\r", b: "\b", f: "\f" };
+
+function parseTOML(src) {
+  const root = {}, comments = {};
+  let i = 0, path = [], table = root;
+
+  const fail = what => {
+    throw new SyntaxError(`TOML: expected ${what} on line ${src.slice(0, i).split("\n").length}`);
+  };
+  const eat = pattern => {
+    pattern.lastIndex = i;
+    const m = pattern.exec(src);
+    if (m) i = pattern.lastIndex;
+    return m?.[0];
+  };
+  const take = text => src.startsWith(text, i) && !!(i += text.length);
+  const need = text => take(text) || fail(`"${text}"`);
+  const quoted = () => src[i] === '"' || src[i] === "'";
+
+  function string() {
+    const quote = src[i], triple = quote.repeat(3), long = src.startsWith(triple, i), end = long ? triple : quote;
+    let out = "";
+
+    for (i += end.length; i < src.length; i++) {
+      if (take(end)) return out;
+      const c = src[i];
+      if (c === "\n" && !long) break;
+      if (c !== "\\" || quote === "'") {
+        out += c;
+        continue;
+      }
+      const code = src[++i], size = { u: 4, U: 8 }[code];
+      if (size) {
+        out += String.fromCodePoint(parseInt(src.slice(i + 1, i + 1 + size), 16));
+        i += size;
+      } else out += TOML_ESCAPES[code] ?? code;
+    }
+
+    return fail("a closing quote");
+  }
+
+  function keys() {
+    const out = [];
+    do {
+      eat(TOML_SPACE);
+      out.push(quoted() ? string() : eat(TOML_KEY) ?? fail("a key"));
+      eat(TOML_SPACE);
+    } while (take("."));
+    return out;
+  }
+
+  function list(close, item) {
+    for (eat(TOML_GAP); !take(close); eat(TOML_GAP)) {
+      item();
+      eat(TOML_GAP);
+      if (!take(",") && src[i] !== close) fail(`"," or "${close}"`);
+    }
+  }
+
+  function value() {
+    eat(TOML_SPACE);
+    if (quoted()) return string();
+    if (take("[")) {
+      const out = [];
+      list("]", () => out.push(value()));
+      return out;
+    }
+    if (take("{")) {
+      const out = {};
+      list("}", () => pair(out));
+      return out;
+    }
+
+    const word = eat(TOML_VALUE) ?? fail("a value");
+    if (word === "true" || word === "false") return word === "true";
+    const number = Number(word.replace(/_/g, ""));
+    return isNaN(number) ? word : number;
+  }
+
+  function pair(target) {
+    const at = keys();
+    need("=");
+    for (const key of at.slice(0, -1)) target = target[key] ??= {};
+    target[at.at(-1)] = value();
+    return at;
+  }
+
+  function open(at, many) {
+    let node = root;
+    for (const [n, key] of at.entries()) {
+      node[key] ??= many && n === at.length - 1 ? [] : {};
+      node = node[key];
+      if (!Array.isArray(node)) continue;
+      if (many && n === at.length - 1) node.push({});
+      node = node.at(-1);
+    }
+    return node;
+  }
+
+  for (eat(TOML_GAP); i < src.length; eat(TOML_GAP)) {
+    if (take("[")) {
+      const many = take("[");
+      path = keys();
+      need(many ? "]]" : "]");
+      table = open(path, many);
+      eat(TOML_SPACE);
+      eat(TOML_COMMENT);
+    } else {
+      const at = pair(table);
+      eat(TOML_SPACE);
+      const note = eat(TOML_COMMENT)?.slice(1).trim();
+      if (note) comments[[...path, ...at].join(".")] = note;
+    }
+    if (i < src.length && !/[\r\n]/.test(src[i])) fail("the end of the line");
+  }
+
+  return Object.defineProperty(root, "__comments", { value: comments });
+}
+
+/* ------------------- web-archive.txt ------------------- */
+
+const REGISTRY_REPO = "overbrowsing/web-archive.txt";
+
+const REGISTRY_HOME = "https://overbrowsing.com/web-archive.txt/registry";
+const REGISTRY_HOME_FILES = `${REGISTRY_HOME}/files.json`;
+const REGISTRY_CDN = `https://cdn.jsdelivr.net/gh/${REGISTRY_REPO}@main/registry`;
+const REGISTRY_CDN_FILES = `https://data.jsdelivr.com/v1/packages/gh/${REGISTRY_REPO}@main?structure=flat`;
+const REGISTRY_GITHUB = `https://raw.githubusercontent.com/${REGISTRY_REPO}/main/registry`;
+const REGISTRY_GITHUB_FILES = `https://api.github.com/repos/${REGISTRY_REPO}/contents/registry?ref=main`;
+
+const registryHome = { up: true };
+
+async function archiveFiles(getJson) {
+  for (const source of [REGISTRY_HOME_FILES, REGISTRY_CDN_FILES]) {
+    try {
+      const { files } = await getJson(source);
+      const listed = files
+        .map(({ name, hash }) => ({ id: /^\/registry\/([\w-]+)\/web-archive\.txt$/.exec(name)?.[1], hash }))
+        .filter(({ id }) => id);
+      if (listed.length) return listed;
+    } catch {
+      registryHome.up = false;
+    }
+  }
+
+  const entries = await getJson(REGISTRY_GITHUB_FILES);
+  return entries.filter(({ type }) => type === "dir").map(({ name }) => ({ id: name, hash: null }));
+}
+
+async function archiveText(id, getText, isCurrent = () => true) {
+  for (const source of registryHome.up ? [REGISTRY_HOME, REGISTRY_CDN] : [REGISTRY_CDN]) {
+    try {
+      const text = await getText(`${source}/${id}/web-archive.txt`);
+      if (await isCurrent(text)) return text;
+    } catch (err) {
+      if (source === REGISTRY_HOME) registryHome.up = false;
+      else if (err.status === 404) throw err;
+    }
+  }
+  return getText(`${REGISTRY_GITHUB}/${id}/web-archive.txt`);
+}
+
+const fileHash = async text => {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return btoa(String.fromCharCode(...new Uint8Array(hash)));
+};
+
 /* ------------------- Globe ------------------- */
 
 const GLOBE = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg/wEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADA/v8/AOD//z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+///D/////5//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAH/j/+//////8PAAAAgB0AAHgAAAAAAH8AAAAAAAAAAAAAAAAAAAAAAAAAAOD//wP8//////8BAACAfx4AAAAAAAAAAP4AAAAAAAAAAAAAAAAAAAAAAAA4+I73//n///////8AAAAAfwAAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAAAAOAQACDwP4D///////8BAAAAPAQAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAADzAgPP5H8D//////38AAAAAAAAAAAAA4AEAAAD+DwAAAAAAAAAAAAAAAAAAAIC/g7PfBwAA/v////8AAAAAAAAAAADgBwAAwP//PwAA4B8AAAAAAAAAAAAAAAAMAAB8AgAA+P////8AAAAAAAAAAABwAAAA/P//AwAAAAAAAAAAAAAAAAAAAP8Ahvc5OwAA8P///38AAAAAAAAAAAAcAADg////34cHAAcAAAAAAAAAAAAAgN9/xzf8RwAA4P///z8AAAAAAAAAAAAPAB7g//////8fgD8AAAAAAQAAAAAAAO//B3f8/wsA4P///z8AAAAAAAAAAAAPAG////////8f2f8HAAAAAAD4HwAAAAD4H/D4/38A4P///xMAAAAAAPAHAAAAgN//////////////DwAAAAD+///h/4//H+/Bg/8BwP7//w8AAAAAwP8fAAAAj9///////////////88/A+D///////8DB8TPB/4AAP///wAAAAAA8P//AwDjf77/////////////////DwD////////////vh/kPwP//BwAAAAAA/P//H/P//5//////////////////34H8////////////Afw/gP//AQAQAAAA/v8fH////+///////////////////vD///////////9fAPwYgP8PAOA/AAAA/+N/8P//////////////////////QID4///////////Pw/0DAP8HAMAfAACA//F//v////////////////////8/AAP4///////////BBPAHAP4HAAAAAADg//z///////////////////////9/AID///////////8AQ4ABAPwBAAAAAAD8P/7///////////////////////9fAMD//////////z8AwA8AAPgBAAAAAAD+H/7/////////////////////Of8BAID///z//////z8AwD8AAMABAAAAAAD+P/z///////////////////9/wH8AAAD8MwD//////x8AwH8MAAAAAAAAAAD+P2D///////////////////95cAAAAACAAwD8/////38AwP8eAAAAAAAAgAGcH/D//////////////////wEAOAAAAADADgDA/////38AgP8/AAAAAAAAwANAH/T//////////////////wAAfgAAAAAwAAAA//////8PgP8/AAAAAAAAwAFwD/7/////////////////PwAAfwAAAAAGAAAA//////8/wP//AAAAAAAAwAOwA/7/////////////////DwCAPwAAAIAAAAAA/v//////8///BwAAAAAAOAcgcP//////////////////HwAAHwAAAAAAAACA+P//////4///DwAAAAAAOA74/////////////////////wUADwAAAAAAAAAA8P//////4///DwAAAAAAGD///////////////////////wUAAwAAAAAAAAAA8P//////7///FwAAAAAAAB///////////////////////wUAAgAAAAAAAAAA0P//////////DAAAAAAAgOH//////////////////////w0AAAAAAAAAAAAAYP////////8xLAAAAAAAAPz//////////////////////wwAAAAAAAAAAAAAAP7//////38HfgAAAAAAgP///////////////////////wQAAAAAAAAAAAAAAP3///////8HUAAAAAAAAP7/////////////////////fwQAAAAAAAAAAAAAAP////////+XAAAAAAAAAPz///93/D/+////////////PwwAAAAAAAAAAAAAAP////////9/AAAAAAAAAPj//f9j/g/+////////////HwAAAAAAAAAAAAAAAP////////8MAAAAAAAAAPj/+P8B/Mf/////////////DwQAAAAAAAAAAAAAAP///////z8AAAAAAAAAcPzH8/8A8I//////////////Bx4AAAAAAAAAAAAAAP///////x8AAAAAAAAA+H+Aw/8AwA/+//////////9/AA8AAAAAAAAAAAAAAP///////x8AAAAAAAAA+D8Aj//w4R/8//////////8/AAAAAAAAAAAAAAAAAP///////wMAAAAAAAAA+B8wuE/+/z/+/////////98fAAMAAAAAAAAAAAAAAP///////wMAAAAAAAAA+A8wEMf//x/+/////////0cOAAMAAAAAAAAAAAAAAP7//////wEAAAAAAAAA+A8AAM7//x/8/////////wMOAAEAAAAAAAAAAAAAAP7//////wAAAAAAAAAA+AcABob//z/8/////////zccwAEAAAAAAAAAAAAAAPz//////wAAAAAAAAAAQOB/AAQ2/////////////x8c8AEAAAAAAAAAAAAAAPj//////wAAAAAAAAAAQPx/AAAA/////////////w8Y/gEAAAAAAAAAAAAAAPD/////fwAAAAAAAAAA4P8/AAAA/////////////w+EGwAAAAAAAAAAAAAAAMD/////HwAAAAAAAAAA8P9/AACA/////////////x/AAwAAAAAAAAAAAAAAAID/////DwAAAAAAAAAA+P//BwaA/////////////x/AAAAAAAAAAAAAAAAAAID9////BwAAAAAAAAAA/P//D3+E/////////////z9AAAAAAAAAAAAAAAAAAAD5////BwAAAAAAAAAA/P//f////////////////x8AAAAAAAAAAAAAAAAAAADy/x8GBgAAAAAAAAAA/P/////v/8///////////z8AAAAAAAAAAAAAAAAAAAD0/w8ABgAAAAAAAAAA/v////+//4///////////z8AAAAAAAAAAAAAAAAAAADu/wcADgAAAAAAAACA//////8f/x/+/////////x8AAAAAAAAAAAAAAAAAAACI/wcALAAAAAAAAADA//////8//z/g/////////w8AAAAAAAAAAAAAAAAAAACQ/wcACAAAAAAAAADg//////9//r+A/////////wcAAAAAAAAAAAAAAAAAAAAQ/wMAAAAAAAAAAADg//////9//n8cgP///////ycAAAAAAAAAAAAAAAAAAAAA/gMAAAAAAAAAAADw////////+P9/AP///////xEAAAAAAAAAAAAAAAAAAAAA/AMAHQAAAAAAAADw////////+P//APz/f///fxAAAAAAAAAAAAAAAAAAAAAA+AcAYAAAAAAAAAD4////////+f9/APz/B///BgAAAAAAAAAAAAAAAAAAAAAA/AccgAEAAAAAAADw////////8f9/AOD/B/5/AAAAAAAAAAAAAAAAAQAAAAAA+A8eADgAAAAAAADw////////4f8/AOD/Afw/BgAAAAAAAAAAAAAAAAAAAAAA8J8PAPwCAAAAAADw////////4/8fAOD/APw/AgAAAAAAAAAAAAAAAAAAAAAAgP8PAAAAAAAAAADw////////x/8HAOB/APx/ADAAAAAAAAAAAAAAAAAAAAAAAP4PAAAAAAAAAAD4////////h/8BAOA/APz/ADAAAAAAAAAAAAAAAAAAAAAAAID/AAAAAAAAAAD4////////j/8AAMAPAMD/ATAAAAAAAAAAAAAAAAAAAAAAAAD/AQAAAAAAAAD4////////nx8AAMAPAMD/ATAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAD4////////vwcAAIAPAMD/AcAAAAAAAAAAAAAAAAAAAAAAAADgAQAAAAAAAAD4////////fwAAAIAPAMD8AQABAAAAAAAAAAAAAAAAAAAAAADAAAgAAAAAAADw////////f2AAAAAPAID4AUACAAAAAAAAAAAAAAAAAAAAAADAAe9TAAAAAADg/////////34AAAAPAEBwAAgAAAAAAAAAAAAAAAAAAAAAAAAAE+9/AAAAAADA/////////38AAAAXAEAgAAQCAAAAAAAAAAAAAAAAAAAAAAAAz///AAAAAACA/////////z8AAAASAMAAAIACAAAAAAAAAAAAAAAAAAAAAAAAyP//AQAAAACA/////////z8AAAAwAIAAAEAHAAAAAAAAAAAAAAAAAAAAAAAAgP//AwAAAAAA/v///////x8AAAAwAAADAAMBAAAAAAAAAAAAAAAAAAAAAAAAwP//fwAAAAAA/A/+/////x8AAAAAAAAHAAcAAAAAAAAAAAAAAAAAAAAAAAAAgP///wAAAAAAEAD8/////w8AAAAAADAGwAcAAAAAAAAAAAAAAAAAAAAAAAAAgP///wEAAAAAAADA/////wcAAAAAAGAG4AEAAAAAAAAAAAAAAAAAAAAAAAAA4P///wEAAAAAAADA/////wMAAAAAAMAM+AMAAAAAAAAAAAAAAAAAAAAAAAAA4P///wMAAAAAAADg/////wEAAAAAAIAL/gMQAAAAAAAAAAAAAAAAAAAAAAAA8P///wMAAAAAAADg////fwAAAAAAAIAH/vMQAAAAAAAAAAAAAAAAAAAAAAAA8P///wcAAAAAAADg////PwAAAAAAAAAP/gMAAQAAAAAAAAAAAAAAAAAAAAAA+P///38AAAAAAADg////PwAAAAAAAAAO/DmAAwAAAAAAAAAAAAAAAAAAAAAA+P///38BAAAAAADA////HwAAAAAAAAA+/DkA8gAAAAAAAAAAAAAAAAAAAAAA8P////8fAAAAAACA////DwAAAAAAAAA8wChE/gcAAAAAAAAAAAAAAAAAAAAA+P////8/AAAAAACA////BwAAAAAAAAA4AEAA8B8AAAAAAAAAAAAAAAAAAAAA+P//////AQAAAAAA////BwAAAAAAAAAwAEAAxD8NAAAAAAAAAAAAAAAAAAAA+P//////AQAAAAAA////BwAAAAAAAADAAQAAxP+AAAAAAAAAAAAAAAAAAAAA8P//////AQAAAAAA/v//BwAAAAAAAACAHwAAwH8ABAAAAAAAAAAAAAAAAAAA4P//////AQAAAAAA/v//BwAAAAAAAAAAQFYEAMcAAAAAAAAAAAAAAAAAAAAA4P//////AAAAAAAA/v//DwAAAAAAAAAAAAgBAIABMAAAAAAAAAAAAAAAAAAAwP//////AAAAAAAA/v//DwAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAgP////9/AAAAAAAA/P//DwAAAAAAAAAAAAAAAQQAAAAAAAAAAAAAAAAAAAAAgP////8/AAAAAAAA/v//HyAAAAAAAAAAAACAHwQAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAA/v//HyAAAAAAAAAAAADADwwAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAA////HzAAAAAAAAAAAADsDxwAAAAAAAAAAAAAAAAAAAAAAP7///8fAAAAAAAA////DzgAAAAAAAAAAAD/DxwAAAAAAAAAAAAAAAAAAAAAAPj///8fAAAAAAAA////Dz8AAAAAAAAAAAD/Pz4AAAiAAAAAAAAAAAAAAAAAAOD///8fAAAAAAAA////Ax8AAAAAAAAAAMD//z4AAABAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA////AB8AAAAAAAAAAMD//z8AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA/v9/AB8AAAAAAAAAAOD//38AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA/v9/AB8AAAAAAAAAAPz///8BAAEAAAAAAAAAAAAAAAAAAMD///8HAAAAAAAA/P9/gA8AAAAAAAAAgP////8BAAIAAAAAAAAAAAAAAAAAAMD///8DAAAAAAAA/P//gA8AAAAAAAAAwP////8DAAAAAAAAAAAAAAAAAAAAAMD//38AAAAAAAAA/P9/AA8AAAAAAAAAwP////8HAAAAAAAAAAAAAAAAAAAAAOD//x8AAAAAAAAA+P9/AAcAAAAAAAAA4P////8PAAAAAAAAAAAAAAAAAAAAAOD//w8AAAAAAAAA+P8fAAIAAAAAAAAAwP////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA+P8fAAAAAAAAAAAA4P////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA+P8fAAAAAAAAAAAAwP////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA8P8PAAAAAAAAAAAAgP////8/AAAAAAAAAAAAAAAAAAAAAOD//wMAAAAAAAAA4P8HAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAPD//wMAAAAAAAAA4P8HAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAPD//wEAAAAAAAAAwP8DAAAAAAAAAAAAAP////8fAAAAAAAAAAAAAAAAAAAAAOD//wAAAAAAAAAAwP8BAAAAAAAAAAAAAP8D/P8PAAAAAAAAAAAAAAAAAAAAAPD/fwAAAAAAAAAAwH8AAAAAAAAAAAAAgP8A2P8HAAAAAAAAAAAAAAAAAAAAAPD/OwAAAAAAAAAAgAEAAAAAAAAAAAAAAAcA6P8HAAAAAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP8DAAACAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAEAAAAAAAAAAAAAAAAAPz/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAIAAAAAAAAAAAAAAAAAPj/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGgAAAA4AAAAAAAAAAAAAAAAAPg/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAPw/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAPwHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAALAAAAAAAAAAAAAAAAAPwfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAIADAAAAAAAAAAAAAAAAAPgHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAMABAAAAAAAAAAAAAAAAAPwHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAAP4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAAAAAAAAAP4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAP4DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAAAIAfAAAAAAAeeADADwAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAPD/AADA/////////z8AAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAgP///wH4//////////8DAAAAAAAAAAAAAAAAAAAAADAfAAAAAAAAAAAAAADw8////wP+////////////AwAAAAAAAAAAAAAAAAAAAHA/AAAAAAAAAAA8//P//////+D/////////////HwAAAAAAAAAAAAAAAAAAAP5+AAAAAAAA5v////////////D//////////////38AAAAAAAAAAAAAAAAAAAB+AAAAAACA/////////////////////////////38AAAAAAAAAYAYA4ON/OPh/AAAAAADw/////////////////////////////x8AAAAAAADwv/EXgP////8fAAAAAADw/////////////////////////////wMAAAAAAPz///////////8HAAAAAAD+/////////////////////////////wAAAAAAAPz//////////z8AAAAAAP///////////////////////////////wAAAADA/////////////wEAAAAA8P///////////////////////////////wAAAACH////////////PwAAAPgA/////////////////////////////////wcAAAAcgP//////////fwAAAP4BwP//////////////////////////////HwAAAAAAAP7//////////wf8wD8AwP//////////////////////////////DwAAAAAA/v////////////8HAAD4////////////////////////////////HwAAAAAA+P//////////////4f///////////////////////////////////wAAAAAA/P///////////////////////////////////////////////////x8A3x8AAP7///////////////////////////////////////////////////8/////f///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////";
@@ -10,20 +184,14 @@ document.querySelectorAll("[data-repo]").forEach(map => {
     get: k => { try { return JSON.parse(localStorage.getItem(KEY + k)); } catch { return null; } },
     set: (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} }
   };
-  const get = (url, type) => fetch(url).then(r => { if (!r.ok) throw r.status; return r[type](); });
+  const get = type => url => fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(10000) }).then(r => { if (!r.ok) throw Object.assign(new Error(r.status), { status: r.status }); return r[type](); });
   const label = v => { const a = [].concat(v ?? []), en = a.find(x => x && x.en); return en ? en.en : a.find(x => typeof x === "string") || ""; };
 
   const listing = async () => {
     const hit = store.get(":dir");
     if (hit && Date.now() - hit.t < 6e5) return hit.v;
     try {
-      const own = new RegExp(`^/${dir}/([^/]+)/web-archive\\.txt$`);
-      let v;
-      try {
-        v = (await get(`https://data.jsdelivr.com/v1/packages/gh/${repo}@main?structure=flat`, "json")).files.map(f => { const m = own.exec(f.name); return m && [m[1], f.hash]; }).filter(Boolean);
-      } catch {
-        v = (await get(`https://api.github.com/repos/${repo}/contents/${dir}`, "json")).filter(f => f.type === "dir").map(f => [f.name, f.sha]);
-      }
+      const v = (await archiveFiles(get("json"))).map(f => [f.id, f.hash]);
       store.set(":dir", { t: Date.now(), v });
       return v;
     } catch { return hit ? hit.v : []; }
@@ -38,18 +206,16 @@ document.querySelectorAll("[data-repo]").forEach(map => {
     const files = await listing();
     if (!files.length) return;
     const have = store.get(":files") || {}, next = {}, todo = [];
-    files.forEach(([id, sha]) => (have[id] && have[id].s === sha ? next[id] = have[id] : todo.push([id, sha])));
-    if (todo.length) {
-      const { parse } = await import("/assets/js/vendor/toml.js");
-      for (let i = 0; i < todo.length; i += 12) {
-        await Promise.all(todo.slice(i, i + 12).map(async ([id, sha]) => {
-          try {
-            const text = await get(`https://cdn.jsdelivr.net/gh/${repo}@main/${dir}/${id}/web-archive.txt`, "text").catch(() => get(`https://raw.githubusercontent.com/${repo}/HEAD/${dir}/${id}/web-archive.txt`, "text"));
-            next[id] = { s: sha, d: pick(id, parse(text)) };
-          } catch {}
-        }));
+    files.forEach(([id, hash]) => {
+      if (have[id]) next[id] = have[id];
+      if (!have[id] || (hash && have[id].s !== hash)) todo.push([id, hash]);
+    });
+    await Promise.all(Array.from({ length: 12 }, async () => {
+      while (todo.length) {
+        const [id, hash] = todo.shift();
+        try { next[id] = { s: hash, d: pick(id, parseTOML(await archiveText(id, get("text"), async text => !hash || await fileHash(text) === hash))) }; } catch {}
       }
-    }
+    }));
     store.set(":files", next);
     plot(Object.values(next).map(f => f.d).sort((a, b) => a.i.localeCompare(b.i)));
   };
@@ -94,18 +260,24 @@ document.querySelectorAll("[data-repo]").forEach(map => {
     const FG = tone("--fg"), ink = `rgb(${FG[0]},${FG[1]},${FG[2]})`;
     const bayer = (x, y) => { let v = 0; for (let i = 0; i < 3; i++) v += (((x >> i & 1 ^ y >> i & 1) << 1) | y >> i & 1) << 2 * (2 - i); return (v + .5) / 64; };
     const space = document.createElement("canvas"), spaceCtx = space.getContext("2d");
-    let W, H, D, cell, stars = [], clock = 0, t = still ? 1 : 0, lam = -.35, phi = .22, vx = 0, vy = 0, held = false, grabbed = -1e9, spin = !still, started = still, last, frame;
+    space.setAttribute("aria-hidden", "true"); space.style.imageRendering = "pixelated"; space.style.opacity = 0;
+    canvas.style.background = "none"; stage.prepend(space);
+    let W, H, D, cell, shade = 0, tipW = 0, tipH = 0, stars = [], clock = 0, t = still ? 1 : 0, lam = -.35, phi = .22, vx = 0, vy = 0, held = false, grabbed = -1e9, spin = !still, started = still, last, frame;
     const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
     const size = () => {
-      D = Math.min(devicePixelRatio || 1, 2); W = stage.clientWidth; H = stage.clientHeight;
+      const d = Math.min(devicePixelRatio || 1, 2), sw = stage.clientWidth, sh = stage.clientHeight;
+      if (d === D && sw === W && sh === H) return false;
+      D = d; W = sw; H = sh; tipW = 0;
       canvas.width = Math.round(W * D); canvas.height = Math.round(H * D);
       cell = innerWidth < 861 ? 2 : 3;
       const w = Math.ceil(W / cell), h = Math.ceil(H / cell), R = Math.min(W, H) * .48 / cell, img = spaceCtx.createImageData(w, h), px = new Uint32Array(img.data.buffer), on = (255 << 24 | FG[2] << 16 | FG[1] << 8 | FG[0]) >>> 0;
       space.width = w; space.height = h;
       for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+        const d = Math.hypot(x - w / 2, (y - h / 2) * 1.6) / R;
+        if (d <= 1.6) continue;
         const n = (Math.sin(x * .05 + y * .021) + Math.sin(y * .07 - x * .013 + 1.7) + Math.sin((x + y) * .033 + Math.sin(x * .02) * 2)) / 6 + .5;
-        const d = Math.hypot(x - w / 2, (y - h / 2) * 1.6) / R, edge = Math.min(1, Math.max(0, (d - 1.6) / 1.7));
+        const edge = Math.min(1, (d - 1.6) / 1.7);
         px[i] = n * n * edge * .42 > bayer(x, y) ? on : 0;
       }
       spaceCtx.putImageData(img, 0, 0);
@@ -114,6 +286,7 @@ document.querySelectorAll("[data-repo]").forEach(map => {
         const h = k => Math.abs(Math.sin((i + 1) * k) * 43758.5453 % 1);
         stars.push({ u: 1.4 + h(12.9898) * 2, th: h(78.233) * 6.2832, tilt: .22 + h(39.346) * .3, ph: h(11.135) * 40 });
       }
+      return true;
     };
 
     const LEVELS = 9, bins = Array.from({ length: LEVELS + 1 }, () => new Float32Array(dots.length * 2)), cnt = new Uint32Array(LEVELS + 1);
@@ -126,7 +299,7 @@ document.querySelectorAll("[data-repo]").forEach(map => {
         p.z = z; p.sx = snap(fx + (W / 2 + R * p.c * sd - fx) * e); p.sy = snap(fy + (H / 2 - R * (cp * p.s - sp * p.c * cd) - fy) * e);
       };
       ctx.setTransform(D, 0, 0, D, 0, 0); ctx.clearRect(0, 0, W, H);
-      if (e > 0) { ctx.imageSmoothingEnabled = false; ctx.globalAlpha = e; ctx.drawImage(space, 0, 0, W, H); }
+      if (e !== shade) space.style.opacity = shade = e;
       ctx.fillStyle = ink;
       if (e > 0) {
         const ring = new Path2D(), cx = W / 2, cy = H / 2;
@@ -164,7 +337,7 @@ document.querySelectorAll("[data-repo]").forEach(map => {
       if (started && t < 1) t = Math.min(1, t + dt / 1700);
       if (t === 1 && !held) {
         lam += vx; phi = Math.max(-1.2, Math.min(1.2, phi + vy)); vx *= .94; vy *= .94;
-        if (spin && Math.abs(vx) < .002 && now - grabbed > 1500) { lam += dt * 1.2e-4; phi += (.22 - phi) * (1 - Math.exp(-dt / 500)); }
+        if (spin && !hover && Math.abs(vx) < .002 && now - grabbed > 1500) { lam += dt * 1.2e-4; phi += (.22 - phi) * (1 - Math.exp(-dt / 500)); }
       }
       draw();
       if (track) follow();
@@ -174,13 +347,14 @@ document.querySelectorAll("[data-repo]").forEach(map => {
 
     /* ------------------- Card ------------------- */
 
-    let visible = false, hover = false, key, track, featured, tick, rest, life, plan, timer, nth = 0, lastCode, poked = 0;
+    let visible = false, hover = false, key, track, featured, tick, rest, life, plan, timer, nth = 0, lastCode, poked = 0, near = 0, over = null;
     const group = at => {
       const hit = pins.filter(p => p.z > .05 || t < 1).map(p => [Math.hypot(p.sx - at[0], p.sy - at[1]), p]).filter(q => q[0] < 16).sort((x, y) => x[0] - y[0]);
       return hit.length && hit.filter(q => q[0] < hit[0][0] + 7).slice(0, 3).map(q => q[1]);
     };
     const anchor = (p, fresh) => {
-      const w = tip.offsetWidth, h = tip.offsetHeight, m = 12, fits = (v, size, max, was) => was ? v - size - 22 >= m || v + m + size > max - m : v + m + size <= max - m || v - size - 22 < m;
+      if (fresh || !tipW) { tipW = tip.offsetWidth; tipH = tip.offsetHeight; }
+      const w = tipW, h = tipH, m = 12, fits = (v, size, max, was) => was ? v - size - 22 >= m || v + m + size > max - m : v + m + size <= max - m || v - size - 22 < m;
       const flip = fresh ? p.sx > W * .55 : !fits(p.sx, w, W, tip.classList.contains("flip")) ? !tip.classList.contains("flip") : tip.classList.contains("flip");
       const up = fresh ? p.sy > H * .52 : !fits(p.sy, h, H, tip.classList.contains("up")) ? !tip.classList.contains("up") : tip.classList.contains("up");
       tip.classList.toggle("flip", flip); tip.classList.toggle("up", up);
@@ -204,7 +378,7 @@ document.querySelectorAll("[data-repo]").forEach(map => {
       clearTimeout(tick); clearTimeout(rest); tick = rest = 0; tip.classList.remove("out");
       const k = g.map(q => q.a.i).join();
       if (!tip.hidden && k === key) return;
-      key = k; render(g);
+      key = k; near = 48; render(g);
       tip.style.animation = "none"; tip.hidden = false; void tip.offsetWidth; tip.style.animation = "";
       anchor(g[0], true);
     };
@@ -216,9 +390,18 @@ document.querySelectorAll("[data-repo]").forEach(map => {
       tip.classList.add("out");
       rest = setTimeout(() => { tip.classList.remove("out"); tip.hidden = true; key = undefined; }, 300);
     };
-    const later = () => { if (!tick) tick = setTimeout(close, 160); };
+    const later = () => { if (!tick) tick = setTimeout(() => { tick = 0; const g = over && group(over); if (g) take(g); else close(); }, 400); };
+    const reach = e => { const r = tip.getBoundingClientRect(); return Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)); };
+    // Moving towards the open card keeps it, even across other pins
+    const heading = e => {
+      if (tip.hidden || tip.classList.contains("out")) return false;
+      const d = reach(e);
+      if (d > near + 2) return false;
+      near = Math.min(near, d); return true;
+    };
+    const keep = () => { clearTimeout(tick); clearTimeout(plan); clearTimeout(life); tick = 0; featured = null; hover = true; };
     const take = g => { clearTimeout(plan); clearTimeout(life); featured = null; hover = true; show(g); track = g[0]; };
-    const follow = () => { if (track.z < .3) close(); else anchor(track); };
+    const follow = () => { if (t === 1 && track.z <= (hover ? .05 : .3)) close(); else anchor(track); };
 
     /* ------------------- Tour ------------------- */
 
@@ -246,13 +429,15 @@ document.querySelectorAll("[data-repo]").forEach(map => {
       if (held) {
         const R = Math.min(W, H) * .48, dx = here[0] - grip[0], dy = here[1] - grip[1];
         moved += Math.abs(dx) + Math.abs(dy); grip = here; grabbed = performance.now();
-        if (t === 1) { vx = -dx / R; vy = dy / R; lam += vx; phi = Math.max(-1.2, Math.min(1.2, phi + vy)); draw(); }
+        if (t === 1) { vx = -dx / R; vy = dy / R; lam += vx; phi = Math.max(-1.2, Math.min(1.2, phi + vy)); wake(); }
         return;
       }
-      poked = performance.now();
+      poked = performance.now(); over = here;
       const g = group(here);
       canvas.classList.toggle("pin", !!g);
-      if (g) take(g); else if (!tip.hidden && !featured) later();
+      if (heading(e)) { keep(); later(); }
+      else if (g) { const was = key; take(g); if (key !== was) near = reach(e); }
+      else if (!tip.hidden && !featured) later();
     });
     const release = e => {
       held = false; grabbed = performance.now(); canvas.classList.remove("grab");
@@ -261,15 +446,15 @@ document.querySelectorAll("[data-repo]").forEach(map => {
     };
     canvas.addEventListener("pointerup", release);
     canvas.addEventListener("pointercancel", release);
-    canvas.addEventListener("pointerleave", () => { if (!held && !featured) later(); });
-    tip.addEventListener("pointerenter", () => { clearTimeout(tick); clearTimeout(plan); clearTimeout(life); tick = 0; featured = track = null; hover = true; poked = performance.now(); });
+    canvas.addEventListener("pointerleave", () => { over = null; if (!held && !featured) later(); });
+    tip.addEventListener("pointerenter", () => { keep(); track = over = null; poked = performance.now(); });
     tip.addEventListener("pointerleave", later);
 
-    new ResizeObserver(() => { size(); draw(); }).observe(stage);
+    new ResizeObserver(() => { if (size()) draw(); }).observe(stage);
     size(); draw();
     new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (visible) { if (!started) timer = timer || setTimeout(() => { started = true; canvas.classList.remove("pin"); wake(); }, 2500); wake(); }
+      if (visible) { if (!started) timer = timer || setTimeout(() => { started = true; canvas.classList.remove("pin"); wake(); }, 800); wake(); }
     }, { threshold: .4 }).observe(stage);
   };
 
