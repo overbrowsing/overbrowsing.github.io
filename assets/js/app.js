@@ -114,16 +114,13 @@ document.querySelectorAll(".seg").forEach(nav => {
 {
   const root = document.documentElement;
   let last = scrollY;
-  const edge = () => root.classList.toggle("scrolled", scrollY > 0);
   addEventListener("scroll", () => {
-    edge();
     const d = scrollY - last;
-    if (Math.abs(d) < 4) return;
-    root.classList.toggle("away", d > 0 && scrollY > 120);
+    if (scrollY > 0 && Math.abs(d) < 4) return;
+    root.classList.toggle("back", d < 0 && scrollY > 0);
     last = scrollY;
   }, { passive: true });
-  edge();
-  document.querySelector(".site-header").addEventListener("focusin", () => root.classList.remove("away"));
+  document.querySelector(".site-header").addEventListener("focusin", () => root.classList.toggle("back", scrollY > 0));
 }
 
 /* ------------------- Copy ------------------- */

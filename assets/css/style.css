@@ -76,7 +76,7 @@
   --header-h: 50px;
   --section-gap: clamp(86px, 10vw, 130px);
   --art-h: clamp(180px, 22vw, 288px);
-  --head: var(--header-h);
+  --head: 0px;
   --cols: repeat(8, 1fr);
   color-scheme: light;
   --bg: var(--shade-0);
@@ -354,26 +354,23 @@ a:is([href^="http"], [target="_blank"]), a:is([href^="http"], [target="_blank"])
 .site-header {
   position: sticky;
   z-index: 10;
-  top: 0;
+  top: calc(-1px - var(--header-h));
   display: grid;
   grid-template-columns: var(--cols);
   align-items: center;
   height: var(--header-h);
   background: var(--bg);
   box-shadow: 0 1px transparent;
-  transition: transform var(--motion) var(--ease), box-shadow var(--motion) var(--ease)
+  transition: top var(--motion) var(--ease), box-shadow var(--motion) var(--ease)
 }
 
-:root.scrolled .site-header {
+:root.back {
+  --head: var(--header-h)
+}
+
+:root.back .site-header {
+  top: 0;
   box-shadow: 0 1px var(--line)
-}
-
-:root.away {
-  --head: 0px
-}
-
-:root.away .site-header {
-  transform: translateY(calc(-100% - 1px))
 }
 
 .site-header__brand {
